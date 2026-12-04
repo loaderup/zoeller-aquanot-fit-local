@@ -24,13 +24,16 @@ For a manual install, copy the `custom_components/aquanot_fit` directory into Ho
 
 Zoeller lists the same Fit controller, part 155368, for the standalone backup system and all three ProPak packages. [Zoeller model comparison](https://zoellerpumps.com/wp-content/uploads/sites/3/2025/01/FM3525-Sales-Sheet-Aquanot-508.pdf#page=2) · [Standalone service parts](https://zoellerpumps.com/wp-content/uploads/sites/3/2026/03/Installation-Instructions-Aquanot-508-Fit-FM3120-155744-G.pdf#page=3) · [ProPak service parts](https://zoellerpumps.com/wp-content/uploads/sites/3/2025/08/FM3148-155891-D.pdf#page=6)
 
-## Readings
+## Entities
 
-- Battery voltage, charge current, and backup motor current
-- Total backup motor runtime, controller system runtime, and both float activation counts
-- Backup pump running and charger active
-- High-water alarm, AC power missing, low battery, pump fault, float fault, and a combined active alarm
-- Optional diagnostics for physical float positions and stored alarm flags
+| Group | Home Assistant entities |
+| --- | --- |
+| Measurements | Battery voltage, Charge current, Pump motor current, Pump runtime, System runtime |
+| Pump and float activity | Observed backup runtime (24h), Observed backup runtime (7d), Last observed backup runtime increase, Operational float activations, High water float activations |
+| Live states and alarms | Pump running, Battery charging, High water alarm, AC power missing, Low battery, Pump fault, Float fault, Active alarm |
+| Connection diagnostics | Connection status, Connectivity, Last poll failure, Last failed poll time, Observed brief dropouts (24h), Poll success rate (24h) |
+| Optional diagnostics, disabled by default | Latched alarm, Operational float open, High water float open |
+| Numeric sources for automations and statistics, hidden by default | Battery voltage, Charge current, Pump motor current, Total pump runtime, Total system runtime |
 
 Pump activity, motor current, and pump runtime describe the 12 V DC backup pump. The separately powered primary AC pump's current and runtime require a separate measurement. [ProPak installation manual](https://zoellerpumps.com/wp-content/uploads/sites/3/2025/08/FM3148-155891-D.pdf#page=3)
 
@@ -57,3 +60,15 @@ Open **AquaNot Diagnostics** in the Home Assistant sidebar as an administrator, 
 The integration polls over local HTTP and uses the controller's device identifier to keep the same entities after an address change. Use this feed on a trusted local network. Test fixtures contain invented identifiers and readings.
 
 [Zoeller AquaNot resources](https://zoellerpumps.com/aquanot-resources/)
+
+## Contributing
+
+Contributions are welcome. Open an [issue](https://github.com/loaderup/zoeller-aquanot-fit-local/issues) or [pull request](https://github.com/loaderup/zoeller-aquanot-fit-local/pulls) on GitHub. For bug reports, include the controller model, firmware version, Home Assistant version, and a diagnostics report from AquaNot Diagnostics when available.
+
+## Disclaimer
+
+Zoeller AquaNot Fit Local is an independent community integration for Zoeller hardware. Use it at your own risk.
+
+## License
+
+Released under the [MIT License](LICENSE).
