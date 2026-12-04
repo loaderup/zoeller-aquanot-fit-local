@@ -2,6 +2,7 @@
 
 import logging
 import re
+from asyncio import TimerHandle
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from time import monotonic
@@ -19,7 +20,6 @@ from homeassistant.util.dt import parse_datetime, utcnow
 
 from .activity import (
     DAY_SECONDS,
-    OFFLINE_AFTER_SECONDS,
     WEEK_SECONDS,
     ActivityHistory,
     ActivityWindow,
@@ -27,7 +27,7 @@ from .activity import (
     activity_cache_store,
 )
 from .client import AquaNotClient, AquaNotReading, CannotConnect, InvalidResponse
-from .const import DOMAIN, POLL_INTERVAL
+from .const import DOMAIN, OFFLINE_AFTER_SECONDS, POLL_INTERVAL, STALE_AFTER_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
 _CACHE_SAVE_DELAY = 30
@@ -120,6 +120,7 @@ class AquaNotCoordinator(DataUpdateCoordinator[AquaNotReading]):
         self.last_failure_classification: str | None = None
         self.last_update_success = False
         self._last_reading_monotonic: float | None = None
+        self._reading_expiry: TimerHandle | None = None
         self._previous_update_success = self.last_update_success
         self._entry_id = entry.entry_id
         self._store = display_cache_store(hass, self._entry_id)
@@ -186,6 +187,9 @@ class AquaNotCoordinator(DataUpdateCoordinator[AquaNotReading]):
     async def async_shutdown(self) -> None:
         """Stop polling and flush the latest verified reading on unload."""
         self._stopping = True
+        if self._reading_expiry is not None:
+            self._reading_expiry.cancel()
+            self._reading_expiry = None
         await super().async_shutdown()
         if self.data is not None:
             await self._store.async_save(self._dump_cache())
@@ -241,6 +245,27 @@ class AquaNotCoordinator(DataUpdateCoordinator[AquaNotReading]):
         return int(monotonic() - self._last_reading_monotonic)
 
     @property
+    def telemetry_available(self) -> bool:
+        """Return whether a reading from this session is still within the grace period."""
+        return self.status != "offline"
+
+    @callback
+    def _async_check_reading_age(self, threshold: int) -> None:
+        """Schedule and publish age-based status changes without waiting for a poll."""
+        assert self._last_reading_monotonic is not None
+        if self._reading_expiry is not None:
+            self._reading_expiry.cancel()
+            self._reading_expiry = None
+        age = monotonic() - self._last_reading_monotonic
+        if age >= threshold:
+            self.async_update_listeners()
+            threshold = OFFLINE_AFTER_SECONDS
+        if age < threshold:
+            self._reading_expiry = self.hass.loop.call_later(
+                threshold - age, self._async_check_reading_age, threshold
+            )
+
+    @property
     def motor_runtime_last_24h(self) -> ActivityWindow:
         """Return observed cumulative motor runtime gains in the last day."""
         return self._activity.runtime_window(utcnow(), DAY_SECONDS)
@@ -278,14 +303,10 @@ class AquaNotCoordinator(DataUpdateCoordinator[AquaNotReading]):
     @property
     def status(self) -> str:
         """Describe whether verified telemetry is current, stale, or offline."""
-        if self.data is None:
-            return "offline"
-        if self.last_update_success:
-            return "live"
         age = self.reading_age_seconds
-        if age is None or age >= OFFLINE_AFTER_SECONDS:
+        if self.data is None or age is None or age >= OFFLINE_AFTER_SECONDS:
             return "offline"
-        return "stale"
+        return "stale" if age >= STALE_AFTER_SECONDS else "live"
 
     @callback
     def _async_refresh_finished(self) -> None:
@@ -302,6 +323,7 @@ class AquaNotCoordinator(DataUpdateCoordinator[AquaNotReading]):
                 self._last_reading_monotonic,
                 self.data.motor_runtime,
             )
+            self._async_check_reading_age(STALE_AFTER_SECONDS)
         else:
             error = self.last_exception
             reason = str(error) if isinstance(error, UpdateFailed) else ""

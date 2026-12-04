@@ -24,3 +24,8 @@ class AquaNotEntity(CoordinatorEntity[AquaNotCoordinator]):
             name=MODEL,
             **({"sw_version": reading.firmware} if reading is not None else {}),
         )
+
+    @property
+    def available(self) -> bool:
+        """Keep the latest verified state available through short dropouts."""
+        return self.coordinator.telemetry_available

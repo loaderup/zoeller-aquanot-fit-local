@@ -8,11 +8,11 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN
+from .const import DOMAIN, OFFLINE_AFTER_SECONDS
 
 DAY_SECONDS = 86_400
 WEEK_SECONDS = 7 * DAY_SECONDS
-OFFLINE_AFTER_SECONDS = 60
+_MAX_OBSERVATION_GAP_SECONDS = 60
 _RUNTIME_BUCKET_SECONDS = 60
 _MAX_RUNTIME_BUCKETS = WEEK_SECONDS // _RUNTIME_BUCKET_SECONDS + 1
 _MAX_COVERAGE_SPANS = 4096
@@ -142,7 +142,7 @@ class ActivityHistory:
                         self._add_runtime(start, now, delta)
                     self._last_increase = now
                 if (
-                    0 < span <= OFFLINE_AFTER_SECONDS
+                    0 < span <= _MAX_OBSERVATION_GAP_SECONDS
                     and elapsed is not None
                     and not self._failed_run
                 ):
