@@ -1,0 +1,105 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect the AquaNot Fit",
+        "description": "Enter the controller's private IPv4 address. Home Assistant reads the controller over your local network.",
+        "data": {
+          "host": "Controller IP address"
+        }
+      },
+      "reconfigure": {
+        "title": "Update the controller address",
+        "description": "Enter the new private IPv4 address of the same controller.",
+        "data": {
+          "host": "Controller IP address"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Enter a private IPv4 address without a scheme, port, or path.",
+      "cannot_connect": "Could not connect to the controller. Check its address and network connection.",
+      "invalid_response": "The controller did not return supported AquaNot Fit telemetry.",
+      "different_device": "The new address belongs to a different controller."
+    },
+    "abort": {
+      "already_configured": "This controller is already configured.",
+      "already_in_progress": "Setup for this controller is already in progress.",
+      "reconfigure_successful": "The controller address was updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_voltage": {"name": "Battery voltage"},
+      "charge_current": {"name": "Charge current"},
+      "motor_current": {"name": "Pump motor current"},
+      "motor_runtime": {"name": "Total pump runtime"},
+      "system_runtime": {"name": "Total system runtime"},
+      "battery_voltage_display": {"name": "Battery voltage"},
+      "charge_current_display": {"name": "Charge current"},
+      "motor_current_display": {"name": "Pump motor current"},
+      "motor_runtime_display": {"name": "Pump runtime"},
+      "system_runtime_display": {"name": "System runtime"},
+      "motor_runtime_last_24h": {
+        "name": "Observed backup runtime (24h)",
+        "state_attributes": {
+          "observed_runtime_seconds": {"name": "Observed runtime (seconds)"},
+          "window_seconds": {"name": "Window length (seconds)"},
+          "coverage_seconds": {"name": "Verified coverage (seconds)"},
+          "coverage_start": {"name": "Earliest covered reading"},
+          "full_window_covered": {"name": "Full window covered"}
+        }
+      },
+      "motor_runtime_last_7d": {
+        "name": "Observed backup runtime (7d)",
+        "state_attributes": {
+          "observed_runtime_seconds": {"name": "Observed runtime (seconds)"},
+          "window_seconds": {"name": "Window length (seconds)"},
+          "coverage_seconds": {"name": "Verified coverage (seconds)"},
+          "coverage_start": {"name": "Earliest covered reading"},
+          "full_window_covered": {"name": "Full window covered"}
+        }
+      },
+      "last_motor_runtime_increase": {"name": "Last observed backup runtime increase"},
+      "brief_dropouts_last_24h": {
+        "name": "Observed brief dropouts (24h)",
+        "state_attributes": {
+          "window_seconds": {"name": "Window length (seconds)"}
+        }
+      },
+      "poll_success_rate_last_24h": {
+        "name": "Poll success rate (24h)",
+        "state_attributes": {
+          "successful_polls": {"name": "Successful polls"},
+          "failed_polls": {"name": "Failed polls"},
+          "window_seconds": {"name": "Window length (seconds)"},
+          "observed_since": {"name": "Earliest poll counted"}
+        }
+      },
+      "last_failed_poll": {"name": "Last failed poll time"},
+      "connection_status": {
+        "name": "Connection status",
+        "state_attributes": {
+          "last_successful_reading": {"name": "Last successful reading"}
+        }
+      },
+      "last_poll_failure": {"name": "Last poll failure"},
+      "operational_float_count": {"name": "Operational float activations"},
+      "high_water_float_count": {"name": "High water float activations"}
+    },
+    "binary_sensor": {
+      "connectivity": {"name": "Connectivity"},
+      "pump_running": {"name": "Pump running"},
+      "charging": {"name": "Battery charging"},
+      "high_water": {"name": "High water alarm"},
+      "ac_power_missing": {"name": "AC power missing"},
+      "low_battery": {"name": "Low battery"},
+      "pump_fault": {"name": "Pump fault"},
+      "float_fault": {"name": "Float fault"},
+      "active_alarm": {"name": "Active alarm"},
+      "latched_alarm": {"name": "Latched alarm"},
+      "operational_float_open": {"name": "Operational float open"},
+      "high_water_float_open": {"name": "High water float open"}
+    }
+  }
+}

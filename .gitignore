@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+.DS_Store
+dist/
+.storage/
+*.bin
+*.pcap
+*.pcapng
+aquanot-fit-diagnostics*.json
