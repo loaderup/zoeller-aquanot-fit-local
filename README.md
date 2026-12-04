@@ -61,7 +61,7 @@ The brief-dropout count groups consecutive failed polls into one interruption wh
 
 ## Download diagnostics
 
-Open **AquaNot Diagnostics** in the Home Assistant sidebar as an administrator, then choose **Download diagnostics**. The JSON file contains anonymous controller summaries with firmware versions, connection states, failure categories, and aggregate poll counts. Its filename is always `aquanot-fit-diagnostics.json`. The report excludes network addresses, identifiers, names, credentials, timestamps, raw telemetry, and Home Assistant system metadata.
+As an administrator, go to **Settings → Devices & services → Zoeller AquaNot Fit Local**. Open the integration’s settings or select the **Configure** gear, then choose **Download diagnostics**. The JSON file contains anonymous controller summaries with firmware versions, connection states, failure categories, and aggregate poll counts. Its filename is always `aquanot-fit-diagnostics.json`. The report excludes network addresses, identifiers, names, credentials, timestamps, raw telemetry, and Home Assistant system metadata.
 
 The integration polls over local HTTP and uses the controller's device identifier to keep the same entities after an address change. Use this feed on a trusted local network. Test fixtures contain invented identifiers and readings.
 
