@@ -1,17 +1,23 @@
 # Zoeller AquaNot Fit Local
 
-A community integration for the Zoeller AquaNot Fit 508 backup sump pump. It reads the controller's live status on the local network through its firmware telemetry feed. The confirmed device firmware version is **1.44**.
+A read-only community integration for the Zoeller AquaNot Fit 508 backup sump pump. It polls the controller over your local network every 10 seconds without sending pump commands. Polling works without a Z Control account or internet access. The confirmed device firmware version is **1.44**.
+
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+[![Open Zoeller AquaNot Fit Local in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=loaderup&repository=zoeller-aquanot-fit-local&category=integration)
+
+Once the integration is listed in the catalog, search for **Zoeller AquaNot Fit Local** in **Settings → Marketplace** and install it. Until then, use the badge or select **Add from link** and paste this repository's GitHub URL.
+
+For a manual install, copy the `custom_components/aquanot_fit` directory into Home Assistant's `custom_components` directory, then restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ## Setup
 
 Requires Home Assistant **2026.11.0** or later.
 
-1. In Home Assistant, go to **Settings → Marketplace** and select **Add from link**.
-2. Paste this repository's GitHub URL. Connect your GitHub account if prompted, then add the repository and install **Zoeller AquaNot Fit Local**.
-3. In **Settings → Devices & services → Add integration**, select **Zoeller AquaNot Fit Local** and enter the controller's private IPv4 address. Find the address in your router's device list or in the Z Control device details.
-4. Open the integration's device page to see the readings. Use **Reconfigure** if the controller moves to a different address.
-
-For a manual install, copy the `custom_components/aquanot_fit` directory into Home Assistant's `custom_components` directory, restart Home Assistant, and continue at **Add integration**.
+1. In **Settings → Devices & services → Add integration**, select **Zoeller AquaNot Fit Local** and enter the controller's private IPv4 address. You can find it in your router's device list.
+2. Open the integration's device page to see the readings. Use **Reconfigure** if the controller moves to a different address.
 
 ## Hardware compatibility
 
@@ -43,7 +49,7 @@ The device page saves the last verified battery voltage, currents, and runtimes 
 
 **Connection status** shows the age of the last valid reading. **Connectivity** gives automations an on/off signal. During a running session, the controller is marked offline after about a minute without a valid response. **Last poll failure** shows the most recent read error from the current Home Assistant session.
 
-Live measurements and alarm entities become unavailable when a poll and its retry fail. An alert automation should clear an alarm on a fresh, explicit `off` state and can handle `unavailable` as a separate monitoring fault.
+Live measurements and alarm entities become unavailable when a poll and its retry fail. For a high-water automation, alert when the alarm entity turns `on`, clear it on a fresh, explicit `off` reading, and handle `unavailable` as a separate monitoring fault. Keep the controller's built-in alarm enabled.
 
 ## Activity and health history
 
