@@ -47,9 +47,9 @@ The controller's system runtime is displayed in 365-day years, days, and remaini
 
 The device page saves the last verified battery voltage, currents, and runtimes locally in Home Assistant. When the controller stops responding, including at startup, the most recently saved readings remain visible and are marked as last known. The display starts receiving values once the controller has provided a valid reading.
 
-**Connection status** shows the age of the last valid reading. **Connectivity** gives automations an on/off signal. During a running session, the controller is marked offline after about a minute without a valid response. **Last poll failure** shows the most recent read error from the current Home Assistant session.
+**Connection status** stays **Live** for the first minute after a valid reading, then shows **Stale** until two minutes have elapsed. **Connectivity** stays on during this period and turns off when the controller is **Offline**. **Last poll failure** shows the most recent read error from the current Home Assistant session.
 
-Live measurements and alarm entities become unavailable when a poll and its retry fail. For a high-water automation, alert when the alarm entity turns `on`, clear it on a fresh, explicit `off` reading, and handle `unavailable` as a separate monitoring fault. Keep the controller's built-in alarm enabled.
+Live measurements and alarm entities retain their last verified state for two minutes after the last valid reading. They become unavailable once those two minutes have elapsed and recover with the next valid reading. Live alarms need a new reading after a Home Assistant restart. For a high-water automation, alert when the alarm entity turns `on`, clear it on a fresh `off` reading, and handle `unavailable` as a separate monitoring fault. Keep the controller's built-in alarm enabled.
 
 ## Activity and health history
 
