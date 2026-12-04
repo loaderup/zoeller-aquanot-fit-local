@@ -19,8 +19,13 @@ class AquaNotFitDiagnosticsPanel extends HTMLElement {
         h2 { font-size: 18px; margin: 0 0 12px; }
         p { line-height: 1.55; margin: 0 0 18px; }
         button { font: inherit; min-height: 44px; cursor: pointer; }
-        button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
-        #menu { background: none; border: 0; color: inherit; font-size: 22px; min-width: 44px; }
+        a:focus-visible, button:focus-visible {
+          outline: 2px solid var(--primary-color); outline-offset: 3px;
+        }
+        #back {
+          display: grid; place-items: center; width: 44px; height: 44px;
+          color: inherit; text-decoration: none; font-size: 24px;
+        }
         #download {
           border: 0; border-radius: 8px; padding: 8px 16px;
           color: var(--text-primary-color, white); background: var(--primary-color);
@@ -30,7 +35,8 @@ class AquaNotFitDiagnosticsPanel extends HTMLElement {
         #status:empty { display: none; }
       </style>
       <header>
-        <button id="menu" type="button" aria-label="Toggle Home Assistant sidebar">&#9776;</button>
+        <a id="back" href="/config/integrations/integration/aquanot_fit"
+           aria-label="Back to Zoeller AquaNot Fit Local">&#8592;</a>
         <h1>AquaNot Diagnostics</h1>
       </header>
       <main>
@@ -43,9 +49,6 @@ class AquaNotFitDiagnosticsPanel extends HTMLElement {
       </main>`;
     this.downloadButton = root.getElementById("download");
     this.status = root.getElementById("status");
-    root.getElementById("menu").addEventListener("click", () => {
-      this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }));
-    });
     this.downloadButton.addEventListener("click", () => this.download());
     this.downloading = false;
   }
@@ -83,4 +86,4 @@ class AquaNotFitDiagnosticsPanel extends HTMLElement {
   }
 }
 
-customElements.define("aquanot-fit-diagnostics-panel", AquaNotFitDiagnosticsPanel);
+customElements.define("aquanot-fit-integration-diagnostics", AquaNotFitDiagnosticsPanel);

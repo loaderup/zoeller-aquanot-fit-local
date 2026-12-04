@@ -17,11 +17,11 @@ from .diagnostics import async_register_diagnostics
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
-_PANEL_SCRIPT = "/aquanot-fit-diagnostics.js"
+_PANEL_SCRIPT = "/aquanot-fit-diagnostics-panel.js"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the private diagnostics export and its Home Assistant panel."""
+    """Register the private diagnostics export on the integration page."""
     async_register_diagnostics(hass)
     await hass.http.async_register_static_paths(
         [
@@ -35,11 +35,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path="aquanot-fit-diagnostics",
-        webcomponent_name="aquanot-fit-diagnostics-panel",
-        sidebar_title="AquaNot Diagnostics",
-        sidebar_icon="mdi:water-pump",
+        webcomponent_name="aquanot-fit-integration-diagnostics",
         module_url=_PANEL_SCRIPT,
         require_admin=True,
+        config_panel_domain=DOMAIN,
     )
     return True
 
