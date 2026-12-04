@@ -94,26 +94,31 @@ class AlarmEntityTests(TestCase):
 
 
 class TelemetryAvailabilityTests(IsolatedAsyncioTestCase):
-    async def test_gap_retains_display_without_publishing_a_cached_alarm(self) -> None:
-        config_dir = TemporaryDirectory()
-        self.addCleanup(config_dir.cleanup)
-        hass = HomeAssistant(config_dir.name)
+    def _make_coordinator(self) -> AquaNotCoordinator:
+        hass = HomeAssistant(self.enterContext(TemporaryDirectory()))
         entry = SimpleNamespace(
             entry_id="synthetic-gap-entry",
             data={"host": "192.168.25.67"},
             pref_disable_polling=True,
             async_on_unload=Mock(),
         )
-        active = replace(_IDLE, alarms=0x0020)
-        different_device = replace(_IDLE, device_id="DIFFERENT-DEVICE")
         with patch("custom_components.aquanot_fit.coordinator.async_get_clientsession"):
             coordinator = AquaNotCoordinator(hass, entry, _IDLE.device_id)
         self.addAsyncCleanup(coordinator.async_shutdown)
+        return coordinator
+
+    async def test_grace_keeps_last_verified_alarm_until_two_minutes(self) -> None:
+        coordinator = self._make_coordinator()
+        active = replace(_IDLE, alarms=0x0020)
+        different_device = replace(_IDLE, device_id="DIFFERENT-DEVICE")
         coordinator._client.read = AsyncMock(
             side_effect=[
                 active,
                 CannotConnect("synthetic timeout"),
                 different_device,
+                CannotConnect("synthetic timeout"),
+                different_device,
+                CannotConnect("synthetic timeout"),
                 _IDLE,
             ],
         )
@@ -155,22 +160,49 @@ class TelemetryAvailabilityTests(IsolatedAsyncioTestCase):
             with self.assertLogs("custom_components.aquanot_fit.coordinator"):
                 await coordinator.async_refresh()
             self.assertTrue(display.available)
-            self.assertEqual(display.native_value, "13.04 V · last known")
-            self.assertIn("20s ago", connection.native_value)
+            self.assertEqual(display.native_value, "13.04 V")
+            self.assertEqual(connection.native_value, "Live")
             self.assertTrue(connectivity.is_on)
-            self.assertFalse(numeric.available)
-            self.assertFalse(alarm.available)
+            self.assertTrue(numeric.available)
+            self.assertEqual(numeric.native_value, 13.04)
+            self.assertTrue(alarm.available)
+            self.assertTrue(alarm.is_on)
 
-            clock.return_value = 160
+            clock.return_value = 159.999
             await coordinator.async_refresh()
             self.assertIs(coordinator.data, active)
             self.assertEqual(coordinator.last_successful_reading, verified_at)
+            self.assertEqual(connection.native_value, "Live")
+
+            clock.return_value = 160
+            await coordinator.async_refresh()
+            self.assertEqual(display.native_value, "13.04 V · last known")
+            self.assertTrue(connection.native_value.startswith("Stale"))
+            self.assertTrue(connectivity.is_on)
+            self.assertTrue(numeric.available)
+            self.assertTrue(alarm.available)
+            self.assertTrue(alarm.is_on)
+
+            clock.return_value = 219.999
+            await coordinator.async_refresh()
+            self.assertIs(coordinator.data, active)
+            self.assertEqual(coordinator.last_successful_reading, verified_at)
+            self.assertTrue(connection.native_value.startswith("Stale"))
+            self.assertTrue(connectivity.is_on)
+            self.assertTrue(numeric.available)
+            self.assertTrue(alarm.available)
+            self.assertTrue(alarm.is_on)
+
+            clock.return_value = 220
+            await coordinator.async_refresh()
             self.assertTrue(connection.native_value.startswith("Offline"))
             self.assertTrue(connectivity.available)
             self.assertFalse(connectivity.is_on)
+            self.assertFalse(numeric.available)
             self.assertFalse(alarm.available)
+            self.assertEqual(display.native_value, "13.04 V · last known")
 
-            clock.return_value = 170
+            clock.return_value = 230
             await coordinator.async_refresh()
             self.assertEqual(display.native_value, "13.04 V")
             self.assertEqual(connection.native_value, "Live")
@@ -178,7 +210,85 @@ class TelemetryAvailabilityTests(IsolatedAsyncioTestCase):
             self.assertTrue(alarm.available)
             self.assertFalse(alarm.is_on)
 
-        self.assertEqual(updates, ["live", "stale", "offline", "live"])
+        self.assertEqual(
+            updates, ["live", "live", "live", "stale", "stale", "offline", "live"]
+        )
+
+    async def test_status_deadlines_notify_without_polling(self) -> None:
+        coordinator = self._make_coordinator()
+        coordinator._client.read = AsyncMock(return_value=_IDLE)
+        connectivity = AquaNotConnectivitySensor(coordinator)
+        updates = []
+        self.addCleanup(
+            coordinator.async_add_listener(
+                lambda: updates.append((coordinator.status, connectivity.is_on))
+            )
+        )
+        loop = coordinator.hass.loop
+        call_later = loop.call_later
+        timers = []
+
+        def record_timer(delay, action, *args, **kwargs):
+            if getattr(action, "__self__", None) is coordinator:
+                timer = SimpleNamespace(
+                    delay=delay, run=lambda: action(*args), handle=Mock()
+                )
+                timers.append(timer)
+                return timer.handle
+            return call_later(delay, action, *args, **kwargs)
+
+        with (
+            patch("custom_components.aquanot_fit.coordinator.monotonic") as clock,
+            patch.object(loop, "call_later", side_effect=record_timer),
+        ):
+            clock.return_value = 100
+            await coordinator.async_refresh()
+            self.assertEqual(len(timers), 1)
+            self.assertEqual(timers[0].delay, 60)
+
+            clock.return_value = 145
+            await coordinator.async_refresh()
+            timers[0].handle.cancel.assert_called_once()
+            self.assertEqual(len(timers), 2)
+            self.assertEqual(timers[1].delay, 60)
+
+            clock.return_value = 204.5
+            timers[1].run()
+            self.assertTrue(connectivity.is_on)
+            self.assertEqual(coordinator.status, "live")
+            self.assertEqual(len(updates), 2)
+            self.assertEqual(len(timers), 3)
+            self.assertEqual(timers[2].delay, 0.5)
+
+            clock.return_value = 205
+            timers[2].run()
+            self.assertEqual(updates[-1], ("stale", True))
+            self.assertEqual(len(timers), 4)
+            self.assertEqual(timers[3].delay, 60)
+
+            clock.return_value = 265
+            timers[3].run()
+            self.assertEqual(updates[-1], ("offline", False))
+            self.assertEqual(coordinator._client.read.await_count, 2)
+            self.assertEqual(coordinator.poll_diagnostics["failed_polls"], 0)
+
+            clock.return_value = 270
+            await coordinator.async_refresh()
+            self.assertEqual(updates[-1], ("live", True))
+
+            clock.return_value = 330
+            timers[-1].run()
+            self.assertEqual(updates[-1], ("stale", True))
+            pending_offline = timers[-1]
+
+            clock.return_value = 340
+            await coordinator.async_refresh()
+            pending_offline.handle.cancel.assert_called_once()
+            self.assertEqual(updates[-1], ("live", True))
+            pending_stale = timers[-1]
+            self.assertEqual(pending_stale.delay, 60)
+            await coordinator.async_shutdown()
+            pending_stale.handle.cancel.assert_called_once()
 
     async def _setup_entry_with_read(
         self, config_dir: str, read: AsyncMock

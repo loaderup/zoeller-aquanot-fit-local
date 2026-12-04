@@ -73,26 +73,35 @@ class ActivityHistoryTests(unittest.TestCase):
         history = ActivityHistory()
         history.record_failure(_at(0), 0)
         history.record_success(_at(10), 10, 100)
-        for time in (20, 30):
+        for time in (20, 70):
             history.record_failure(_at(time), time)
-        history.record_success(_at(40), 40, 100)
-        self.assertEqual(history.brief_dropouts_24h(_at(40)), 1)
+        history.record_success(_at(129), 129, 100)
+        self.assertEqual(history.brief_dropouts_24h(_at(129)), 1)
 
-        for time in (50, 80, 100, 120):
+        for time in (139, 210, 249, 260):
             history.record_failure(_at(time), time)
-        history.record_success(_at(130), 130, 100)
-        self.assertEqual(history.brief_dropouts_24h(_at(130)), 1)
-        self.assertEqual(history.last_failed_poll, _at(120))
+        history.record_success(_at(270), 270, 100)
+        self.assertEqual(history.brief_dropouts_24h(_at(270)), 1)
+        self.assertEqual(history.last_failed_poll, _at(260))
         self.assertEqual(history.poll_diagnostics["brief_dropouts"], 1)
         self.assertEqual(history.poll_diagnostics["sustained_outages"], 1)
 
-    def test_recovery_at_sixty_seconds_is_sustained(self) -> None:
+    def test_recovery_at_two_minutes_is_sustained(self) -> None:
         history = ActivityHistory()
         history.record_success(_at(0), 0, 10)
         history.record_failure(_at(10), 10)
-        history.record_success(_at(60), 60, 10)
+        history.record_success(_at(120), 120, 10)
         self.assertEqual(history.poll_diagnostics["brief_dropouts"], 0)
         self.assertEqual(history.poll_diagnostics["sustained_outages"], 1)
+
+    def test_runtime_coverage_does_not_span_more_than_sixty_seconds(self) -> None:
+        history = ActivityHistory()
+        for time in (0, 60, 121):
+            history.record_success(_at(time), time, 10)
+
+        self.assertEqual(
+            history.runtime_window(_at(121), DAY_SECONDS).coverage_seconds, 60
+        )
 
     def test_restart_keeps_history_without_double_counting_or_counting_startup(
         self,
