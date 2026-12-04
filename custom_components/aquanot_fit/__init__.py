@@ -7,12 +7,15 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .activity import activity_cache_store
+from .const import DOMAIN
 from .coordinator import AquaNotConfigEntry, AquaNotCoordinator, display_cache_store
 from .diagnostics import async_register_diagnostics
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 _PANEL_SCRIPT = "/aquanot-fit-diagnostics.js"
 
