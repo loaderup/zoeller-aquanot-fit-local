@@ -5,7 +5,7 @@
   "codeowners": ["@loaderup"],
   "config_flow": true,
   "connectivity": ["network"],
-  "dependencies": ["panel_custom", "websocket_api"],
+  "dependencies": ["http", "panel_custom", "websocket_api"],
   "documentation": "https://github.com/loaderup/zoeller-aquanot-fit-local#readme",
   "integration_type": "device",
   "iot_class": "local_polling",
