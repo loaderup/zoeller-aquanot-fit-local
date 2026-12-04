@@ -1,17 +1,47 @@
 """Verify authorization and the exact export schema using synthetic data."""
 
+from pathlib import Path
 from types import SimpleNamespace
-from unittest import TestCase
-from unittest.mock import Mock
+from unittest import IsolatedAsyncioTestCase, TestCase
+from unittest.mock import AsyncMock, Mock
 
-from homeassistant.components import websocket_api
+from homeassistant.components import frontend, websocket_api
 from homeassistant.exceptions import Unauthorized
 
+from custom_components.aquanot_fit import async_setup
 from custom_components.aquanot_fit.const import DOMAIN
 from custom_components.aquanot_fit.diagnostics import async_register_diagnostics
 
 _COMMAND = f"{DOMAIN}/diagnostics"
 _REQUEST = {"id": 1, "type": _COMMAND}
+
+
+class DiagnosticsPanelTests(IsolatedAsyncioTestCase):
+    async def test_admin_panel_is_linked_from_integration(self) -> None:
+        hass = SimpleNamespace(
+            data={},
+            http=SimpleNamespace(async_register_static_paths=AsyncMock()),
+            bus=SimpleNamespace(async_fire=Mock()),
+        )
+
+        self.assertTrue(await async_setup(hass, {}))
+
+        panels = hass.data[frontend.DATA_PANELS]
+        panel = panels["aquanot-fit-diagnostics"].to_response()
+        self.assertEqual(panel["config_panel_domain"], DOMAIN)
+        self.assertTrue(panel["require_admin"])
+        self.assertIsNone(panel["title"])
+        hass.http.async_register_static_paths.assert_awaited_once()
+        [script] = hass.http.async_register_static_paths.await_args.args[0]
+        self.assertEqual(script.url_path, "/aquanot-fit-diagnostics-panel.js")
+        component = panel["config"]["_panel_custom"]
+        self.assertEqual(component["module_url"], script.url_path)
+        self.assertEqual(component["name"], "aquanot-fit-integration-diagnostics")
+        self.assertIn(
+            f'customElements.define("{component["name"]}",',
+            Path(script.path).read_text(encoding="utf-8"),
+        )
+        self.assertIn(_COMMAND, hass.data[websocket_api.DOMAIN])
 
 
 class DiagnosticsTests(TestCase):
