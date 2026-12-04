@@ -9,6 +9,26 @@ permissions:
   contents: read
 
 jobs:
+  release-version:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release tag against the manifest
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest = json.loads(Path("custom_components/aquanot_fit/manifest.json").read_text())
+          version = manifest["version"]
+          tag = os.environ["RELEASE_TAG"]
+          if tag != version:
+              raise SystemExit(f"Tag {tag!r} must match manifest version {version!r}")
+          PY
   hassfest:
     runs-on: ubuntu-latest
     steps:
