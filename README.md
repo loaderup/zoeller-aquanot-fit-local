@@ -36,7 +36,7 @@ Zoeller lists the same Fit controller, part 155368, for the standalone backup sy
 | --- | --- |
 | Measurements | Battery voltage, Charge current, Pump motor current, Pump runtime, System runtime |
 | Pump and float activity | Observed backup runtime (24h), Observed backup runtime (7d), Last observed backup runtime increase, Operational float activations, High water float activations |
-| Live states and alarms | Pump running, Battery charging, High water alarm, AC power missing, Low battery, Pump fault, Float fault, Active alarm |
+| Live states and alarms | Pump running, Battery charging, High water alarm, AC power missing, Low battery, Bad battery, Pump fault, Float fault, Active alarm |
 | Connection diagnostics | Connection status, Connectivity, Last poll failure, Last failed poll time, Observed brief dropouts (24h), Poll success rate (24h) |
 | Optional diagnostics, disabled by default | Latched alarm, Operational float open, High water float open |
 | Numeric sources for automations and statistics, hidden by default | Battery voltage, Charge current, Pump motor current, Total pump runtime, Total system runtime |

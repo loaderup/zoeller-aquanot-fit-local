@@ -15,6 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .client import AquaNotReading
 from .const import (
     ALARM_AC_POWER_MISSING,
+    ALARM_BATTERY_FAULTS,
     ALARM_FLOAT_FAULTS,
     ALARM_HIGH_WATER,
     ALARM_LOW_BATTERY,
@@ -67,6 +68,12 @@ BINARY_SENSORS = (
         translation_key="low_battery",
         device_class=BinarySensorDeviceClass.BATTERY,
         is_on_fn=lambda reading: bool(reading.alarms & ALARM_LOW_BATTERY),
+    ),
+    AquaNotBinarySensorDescription(
+        key="bad_battery",
+        translation_key="bad_battery",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        is_on_fn=lambda reading: bool(reading.alarms & ALARM_BATTERY_FAULTS),
     ),
     AquaNotBinarySensorDescription(
         key="pump_fault",

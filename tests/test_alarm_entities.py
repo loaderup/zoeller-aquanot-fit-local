@@ -86,6 +86,16 @@ class AlarmEntityTests(TestCase):
         self.assertFalse(unknown_flag["active_alarm"])
         self.assertFalse(unknown_flag["latched_alarm"])
 
+    def test_bad_battery_reports_only_current_battery_faults(self) -> None:
+        for alarm in (0x0002, 0x0008, 0x0800):
+            with self.subTest(alarm=alarm):
+                self.assertTrue(self.states(alarms=alarm)["bad_battery"])
+
+        other_alarms = self.states(alarms=0x4425, latched_alarms=0x080A)
+        self.assertTrue(other_alarms["low_battery"])
+        self.assertTrue(other_alarms["active_alarm"])
+        self.assertFalse(other_alarms["bad_battery"])
+
     def test_pump_and_power_faults_are_independent(self) -> None:
         states = self.states(alarms=0x4000, primary_power_missing=True)
         self.assertTrue(states["pump_fault"])

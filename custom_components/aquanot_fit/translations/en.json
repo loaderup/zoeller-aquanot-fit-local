@@ -94,6 +94,7 @@
       "high_water": {"name": "High water alarm"},
       "ac_power_missing": {"name": "AC power missing"},
       "low_battery": {"name": "Low battery"},
+      "bad_battery": {"name": "Bad battery"},
       "pump_fault": {"name": "Pump fault"},
       "float_fault": {"name": "Float fault"},
       "active_alarm": {"name": "Active alarm"},
